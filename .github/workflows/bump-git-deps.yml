@@ -51,6 +51,16 @@ jobs:
           BRANCH="bump/robotsix-modules-${LATEST:0:12}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # The branch name embeds the target SHA, so if it already exists on
+          # the remote, the bump PR for this exact target is already open.
+          # Skip instead of re-pushing (git rejects a non-fast-forward push
+          # with "! [rejected]", failing the scheduled run on every repeat).
+          if gh api "repos/${REPO}/branches/${BRANCH}" >/dev/null 2>&1; then
+            echo "Branch ${BRANCH} already exists; bump PR already in flight, skipping."
+            exit 0
+          fi
+
           git checkout -b "$BRANCH"
           sed -i "s/$CUR/$LATEST/" pyproject.toml
           uv lock
